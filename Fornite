@@ -1,0 +1,3104 @@
+# FORTNITE CLONE - COMPLETE SETUP GUIDE
+
+## PROJECT SETUP
+
+### 1. Create New Unreal Project
+1. Open Epic Games Launcher
+2. Click "Launch" on Unreal Engine 5
+3. Select "Games" → "Third Person" template
+4. Project Settings:
+   - Blueprint or C++: **C++**
+   - Target Platform: Desktop
+   - Quality Preset: Maximum
+   - Starter Content: Yes
+5. Name: "FortniteClone"
+6. Click "Create"
+
+### 2. Add C++ Files to Project
+1. Copy all .h and .cpp files to: `FortniteClone/Source/FortniteClone/`
+2. Right-click `.uproject` file → "Generate Visual Studio project files"
+3. Open the `.sln` file in Visual Studio
+4. Build Solution (Ctrl+Shift+B)
+
+---
+
+## INPUT SETUP
+
+### Configure Input Mappings
+**Edit → Project Settings → Input**
+
+#### Action Mappings:
+```
+Jump          - Space Bar
+Sprint        - Left Shift
+Crouch        - Left Ctrl / C
+Fire          - Left Mouse Button
+Aim           - Right Mouse Button
+Reload        - R
+BuildMode     - Q / G
+PlaceBuild    - Left Mouse Button
+```
+
+#### Axis Mappings:
+```
+MoveForward   - W (1.0), S (-1.0)
+MoveRight     - D (1.0), A (-1.0)
+Turn          - Mouse X (1.0)
+LookUp        - Mouse Y (-1.0) [Invert if needed]
+```
+
+---
+
+## BLUEPRINT SETUP
+
+### Create Build Piece Blueprints
+
+#### BP_Wall
+1. Content Browser → Right-click → Blueprint Class → FNBuildPiece
+2. Name: "BP_Wall"
+3. Open BP_Wall:
+   - **BuildMesh**: Set Static Mesh to a wall mesh (512x512x10 cube)
+   - **PieceType**: Wall
+   - **MaterialType**: Wood
+   - **MaxHealth**: 150
+   - **ResourceCost**: 10
+
+#### BP_Floor
+1. Same process, name "BP_Floor"
+2. Set mesh to floor (512x512x10 plane)
+3. PieceType: Floor
+
+#### BP_Ramp
+1. Name "BP_Ramp"
+2. Set mesh to ramp/stairs
+3. PieceType: Ramp
+
+#### BP_Roof
+1. Name "BP_Roof"
+2. Set mesh to pyramid/roof shape
+3. PieceType: Roof
+
+---
+
+## MATERIALS
+
+### Create Preview Materials
+
+#### M_PreviewValid (Green)
+1. Create Material → Name "M_PreviewValid"
+2. Details:
+   - Blend Mode: **Translucent**
+   - Base Color: (0, 1, 0) - Green
+   - Opacity: 0.5
+
+#### M_PreviewInvalid (Red)
+1. Create Material → Name "M_PreviewInvalid"
+2. Details:
+   - Blend Mode: **Translucent**
+   - Base Color: (1, 0, 0) - Red
+   - Opacity: 0.5
+
+### Build Materials
+
+#### M_Wood
+- Base Color: Brown wood texture
+- Set roughness, normal maps
+
+#### M_Brick
+- Base Color: Red/gray brick texture
+
+#### M_Metal
+- Base Color: Metallic gray
+- Metallic: 0.9
+
+---
+
+## WEAPON SETUP
+
+### Create Weapon Blueprints
+
+#### BP_AssaultRifle
+1. Blueprint Class → FNWeapon
+2. Name "BP_AssaultRifle"
+3. Settings:
+   - WeaponType: Hitscan
+   - BaseDamage: 30
+   - FireRate: 0.1
+   - MagazineSize: 30
+   - bIsAutomatic: true
+   - Spread: 1.0
+
+#### BP_Shotgun
+1. Create similar blueprint
+2. Settings:
+   - BaseDamage: 80
+   - FireRate: 0.8
+   - MagazineSize: 8
+   - bIsAutomatic: false
+   - Spread: 5.0
+
+#### BP_RocketLauncher
+1. Settings:
+   - WeaponType: Projectile
+   - BaseDamage: 100
+   - FireRate: 1.5
+   - ProjectileSpeed: 2000
+
+---
+
+## HARVESTABLE RESOURCES
+
+### BP_Tree (Wood)
+1. Blueprint Class → FNHarvestable
+2. Name "BP_Tree"
+3. Set mesh to tree
+4. ResourceType: Wood
+5. MaxHealth: 200
+6. ResourcePerHit: 5
+
+### BP_Rock (Brick)
+- ResourceType: Brick
+- Mesh: Rock/boulder
+
+### BP_Car (Metal)
+- ResourceType: Metal
+- Mesh: Car/vehicle
+
+---
+
+## PLAYER CHARACTER SETUP
+
+### BP_PlayerCharacter
+1. Create Blueprint based on FNPlayerCharacter
+2. Name "BP_PlayerCharacter"
+3. Configure:
+   - **Skeletal Mesh**: Use default mannequin or import custom
+   - **Spring Arm**: Already set up in C++
+   - **Camera**: Already configured
+
+### Animation Blueprint (Optional)
+1. Create Animation Blueprint
+2. Add states:
+   - Idle
+   - Walk
+   - Run
+   - Jump
+   - Crouch
+3. Use speed and other variables to transition
+
+---
+
+## UI SETUP (UMG WIDGETS)
+
+### WBP_HUD
+Create Widget Blueprint for main HUD:
+
+**Elements:**
+1. **Health Bar**
+   - Progress Bar
+   - Bind to `PlayerCharacter->Health / MaxHealth`
+
+2. **Shield Bar**
+   - Progress Bar (above health)
+   - Bind to `PlayerCharacter->Shield / MaxShield`
+
+3. **Ammo Counter**
+   - Text Block
+   - Bind to `CurrentWeapon->CurrentAmmo / MagazineSize`
+
+4. **Resource Display**
+   - Three text blocks showing Wood, Brick, Metal counts
+   - Icon images for each
+
+5. **Inventory Slots**
+   - 5 weapon slot images
+   - Highlight current weapon
+
+6. **Crosshair**
+   - Simple cross image at center
+
+### WBP_BuildMenu
+Create Widget for build mode:
+
+**Elements:**
+1. Four build piece icons (Wall, Floor, Ramp, Roof)
+2. Material switcher (Wood/Brick/Metal)
+3. Resource costs displayed
+
+---
+
+## GAME MODE SETUP
+
+### BP_FNGameMode
+1. Create Blueprint based on FNGameMode
+2. Name "BP_FNGameMode"
+3. Set as default Game Mode:
+   - **Edit → Project Settings → Maps & Modes**
+   - Default GameMode: BP_FNGameMode
+   - Default Pawn Class: BP_PlayerCharacter
+
+---
+
+## BUILDING SYSTEM INTEGRATION
+
+### Player Blueprint Extensions
+
+Add these blueprint nodes to BP_PlayerCharacter:
+
+#### Select Build Piece (Event Graph)
+```
+On Key 1 Pressed:
+  → Select Build Piece (Wall)
+  
+On Key 2 Pressed:
+  → Select Build Piece (Floor)
+  
+On Key 3 Pressed:
+  → Select Build Piece (Ramp)
+  
+On Key 4 Pressed:
+  → Select Build Piece (Roof)
+```
+
+#### Material Switching
+```
+On Key Z Pressed:
+  → Set Material Type (Wood)
+  
+On Key X Pressed:
+  → Set Material Type (Brick)
+  
+On Key C Pressed:
+  → Set Material Type (Metal)
+```
+
+---
+
+## MESH SETUP
+
+### Create Basic Meshes in Blender
+
+1. **Wall**: 512x512x10 units cube
+2. **Floor**: 512x512x10 units plane
+3. **Ramp**: Angled plane from floor to ceiling height
+4. **Roof**: Pyramid shape
+
+Export as FBX → Import to Unreal
+
+---
+
+## TESTING CHECKLIST
+
+### Phase 1: Movement
+- [ ] WASD movement works
+- [ ] Sprint increases speed
+- [ ] Jump works
+- [ ] Crouch works
+- [ ] Camera follows smoothly
+
+### Phase 2: Combat
+- [ ] Weapon spawns with player
+- [ ] Left-click fires weapon
+- [ ] Bullets hit and deal damage
+- [ ] Reload works
+- [ ] Weapon switching works
+
+### Phase 3: Resources
+- [ ] Harvest tool hits harvestables
+- [ ] Resources are added to player
+- [ ] Resource UI updates
+
+### Phase 4: Building
+- [ ] G/Q enters build mode
+- [ ] Preview piece shows
+- [ ] Preview snaps to grid
+- [ ] Green when valid, red when blocked
+- [ ] Left-click places build
+- [ ] Resources are deducted
+- [ ] Build has health
+- [ ] Build can be destroyed
+
+---
+
+## OPTIMIZATION TIPS
+
+1. **LOD (Level of Detail)**
+   - Add LOD levels to all meshes
+   - Reduce poly count at distance
+
+2. **Culling**
+   - Enable distance-based culling
+   - Use occlusion culling
+
+3. **Build Limit**
+   - Limit max builds per player
+   - Destroy oldest builds when limit reached
+
+4. **Instanced Meshes**
+   - Use Instanced Static Mesh Component for builds
+
+---
+
+## ADVANCED FEATURES TO ADD LATER
+
+### Build Editing
+1. Edit mode selects tiles on build piece
+2. Click to toggle tile visibility
+3. Rebuild mesh based on selection
+
+### Storm/Zone System
+1. Shrinking circle on map
+2. Damage players outside zone
+3. Visual storm effects
+
+### Multiplayer
+1. Enable replication on all actors
+2. Server-authoritative movement
+3. Replicate build placement
+4. Client prediction for shooting
+
+### Pickups/Loot
+1. Weapon spawners
+2. Ammo boxes
+3. Shield potions
+4. Medkits
+
+---
+
+## COMMON ISSUES & FIXES
+
+### Build Preview Not Showing
+- Check CurrentBuildPieceClass is set
+- Ensure bInBuildMode = true
+- Verify preview material is assigned
+
+### Shooting Not Working
+- Check Fire input mapping
+- Verify weapon is equipped
+- Check ammo count
+
+### Resources Not Adding
+- Verify harvestable has correct type
+- Check player AddResource function
+- Debug with Print String
+
+### Grid Snapping Off
+- Adjust BuildGridSize (default 400)
+- Check SnapToGrid function
+- Ensure world origin is at 0,0,0
+
+---
+
+## NEXT STEPS
+
+1. **Week 1**: Get movement + camera working perfectly
+2. **Week 2**: Implement shooting system
+3. **Week 3**: Add resource harvesting
+4. **Week 4**: Build basic building system
+5. **Week 5**: Polish and UI
+6. **Week 6+**: Advanced features
+
+---
+
+## HELPFUL RESOURCES
+
+- Unreal Documentation: docs.unrealengine.com
+- Fortnite Building Tutorial: YouTube search "Unreal Engine building system"
+- Grid Snapping: Look up "snap to grid unreal"
+- Multiplayer: "Unreal Engine replication tutorial"
+
+---
+
+**Good luck with your Fortnite clone! Start small, test often, and build iteratively.**
+
+# FORTNITE CLONE - DEVELOPMENT ROADMAP
+
+## PROJECT OVERVIEW
+Building a Fortnite-style Battle Royale game in Unreal Engine 5
+
+**Estimated Timeline:** 12-16 weeks (part-time)
+**Complexity:** Intermediate to Advanced
+
+---
+
+## PHASE 1: FOUNDATION (Weeks 1-2)
+**Goal:** Get basic movement and camera working
+
+### Week 1: Project Setup & Movement
+**Tasks:**
+- [ ] Create Unreal project
+- [ ] Set up input mappings
+- [ ] Implement WASD movement
+- [ ] Add jump mechanics
+- [ ] Configure third-person camera
+- [ ] Add camera smoothing (lag)
+
+**Deliverable:** Character can move, jump, and camera follows smoothly
+
+**Testing Checklist:**
+- Movement feels responsive
+- Jump height feels good
+- Camera doesn't jitter
+- Sprint increases speed noticeably
+
+---
+
+### Week 2: Advanced Movement
+**Tasks:**
+- [ ] Add sprint system
+- [ ] Implement crouching
+- [ ] Add air control
+- [ ] Fine-tune movement speeds
+- [ ] Add basic animations (idle, walk, run, jump)
+
+**Deliverable:** Full movement system with sprint and crouch
+
+**Common Issues:**
+- Sprint not working → Check Max Walk Speed is updating
+- Crouch collision issues → Verify CrouchedHalfHeight
+- Animations not playing → Check animation blueprint state machine
+
+---
+
+## PHASE 2: COMBAT SYSTEM (Weeks 3-4)
+**Goal:** Shooting and damage working
+
+### Week 3: Weapon Basics
+**Tasks:**
+- [ ] Create weapon base class/blueprint
+- [ ] Add weapon mesh and socket
+- [ ] Implement hitscan shooting
+- [ ] Add line trace for bullets
+- [ ] Create damage system
+- [ ] Add ammo counter
+
+**Deliverable:** One working weapon that can shoot and deal damage
+
+**Testing:**
+- Shoot at objects, verify line trace works
+- Hit enemy/object, check damage is applied
+- Verify ammo decreases with each shot
+
+---
+
+### Week 4: Combat Polish
+**Tasks:**
+- [ ] Add reload system
+- [ ] Implement weapon switching
+- [ ] Create inventory (5 slots)
+- [ ] Add aim-down-sights
+- [ ] Create 3-5 different weapons
+- [ ] Add weapon spread/accuracy
+- [ ] Add muzzle flash effects
+- [ ] Add bullet tracers
+
+**Deliverable:** Full combat system with multiple weapons
+
+**Weapons to Create:**
+1. Assault Rifle (automatic, medium damage)
+2. Shotgun (high damage, wide spread)
+3. Sniper (high damage, slow fire rate)
+4. SMG (fast fire, low damage)
+5. Rocket Launcher (projectile, explosive)
+
+---
+
+## PHASE 3: RESOURCE SYSTEM (Week 5)
+**Goal:** Harvesting materials from environment
+
+### Week 5: Harvesting
+**Tasks:**
+- [ ] Create harvestable actor base class
+- [ ] Add health to harvestables
+- [ ] Implement harvesting tool/melee
+- [ ] Create wood sources (trees)
+- [ ] Create brick sources (rocks)
+- [ ] Create metal sources (cars/containers)
+- [ ] Add resource collection to player
+- [ ] Create resource UI display
+- [ ] Add hit effects and sounds
+
+**Deliverable:** Player can harvest 3 types of resources from world objects
+
+**World Objects:**
+- 20-30 trees scattered around map
+- 10-15 rocks/boulders
+- 5-10 cars/metal objects
+
+---
+
+## PHASE 4: BUILDING SYSTEM (Weeks 6-8)
+**Goal:** Core building mechanics working
+
+### Week 6: Build Grid & Preview
+**Tasks:**
+- [ ] Create build piece base class
+- [ ] Implement grid snapping system
+- [ ] Add build mode toggle
+- [ ] Create build preview (ghost piece)
+- [ ] Add preview color system (green/red)
+- [ ] Implement rotation snapping
+
+**Deliverable:** Build preview shows and snaps to grid
+
+**Grid Settings:**
+- Grid size: 400 units (test and adjust)
+- Snap rotation: 90° increments
+- Preview transparency: 50%
+
+---
+
+### Week 7: Build Placement
+**Tasks:**
+- [ ] Create 4 build pieces (wall, floor, ramp, roof)
+- [ ] Implement build placement
+- [ ] Add collision checking
+- [ ] Resource deduction on build
+- [ ] Add build health system
+- [ ] Implement build construction animation
+- [ ] Create 3 material types (wood, brick, metal)
+
+**Deliverable:** Can place all 4 build types with 3 materials
+
+**Build Properties:**
+- Wood: 150 HP, builds in 5s, costs 10 wood
+- Brick: 300 HP, builds in 7s, costs 10 brick
+- Metal: 500 HP, builds in 10s, costs 10 metal
+
+---
+
+### Week 8: Build Polish
+**Tasks:**
+- [ ] Add build destruction
+- [ ] Create build health bars
+- [ ] Add material switching (wood/brick/metal)
+- [ ] Optimize build system
+- [ ] Add build effects (placement, destruction)
+- [ ] Fix any placement bugs
+- [ ] Add build limit per player (optional)
+
+**Deliverable:** Complete building system
+
+**Testing:**
+- Build in various terrain
+- Test build collision with other builds
+- Verify builds can be destroyed
+- Check resource costs are correct
+
+---
+
+## PHASE 5: UI & HUD (Week 9)
+**Goal:** Professional-looking interface
+
+### Week 9: User Interface
+**Tasks:**
+- [ ] Create main HUD widget
+- [ ] Add health bar
+- [ ] Add shield bar
+- [ ] Add ammo display
+- [ ] Add resource counters (wood/brick/metal)
+- [ ] Create inventory display (5 slots)
+- [ ] Add crosshair
+- [ ] Create build menu UI
+- [ ] Add build mode indicator
+- [ ] Create damage indicators
+- [ ] Add elimination feed
+
+**Deliverable:** Complete HUD with all game information
+
+**UI Elements:**
+- Health: Red bar, top-left
+- Shield: Blue bar, above health
+- Ammo: Bottom-right
+- Resources: Bottom-left with icons
+- Inventory: Bottom-center, 5 slots
+- Crosshair: Center screen
+
+---
+
+## PHASE 6: GAME LOOP (Week 10)
+**Goal:** Playable match structure
+
+### Week 10: Game Mode
+**Tasks:**
+- [ ] Create game mode blueprint
+- [ ] Add player spawning
+- [ ] Implement player elimination
+- [ ] Add respawn system (or spectate)
+- [ ] Create match timer
+- [ ] Add win condition (last player standing)
+- [ ] Create victory screen
+- [ ] Add defeat screen
+- [ ] Implement player counter
+
+**Deliverable:** Complete match flow from start to end
+
+**Game Flow:**
+1. Players spawn
+2. Match starts (optional countdown)
+3. Players fight and build
+4. Last player alive wins
+5. Victory/defeat screen shows
+
+---
+
+## PHASE 7: MAP & ENVIRONMENT (Week 11)
+**Goal:** Interesting playable map
+
+### Week 11: Level Design
+**Tasks:**
+- [ ] Create base terrain (2-3km²)
+- [ ] Add varied elevation
+- [ ] Place trees, rocks, and harvestables
+- [ ] Create 3-5 POIs (named locations)
+- [ ] Add buildings (for loot)
+- [ ] Place weapon spawners
+- [ ] Add cover and natural structures
+- [ ] Optimize landscape
+- [ ] Add basic lighting
+
+**Deliverable:** Playable map with interesting locations
+
+**POIs Examples:**
+- Pleasant Park (suburban houses)
+- Dusty Depot (warehouses)
+- Lonely Lodge (campground)
+- Retail Row (shops)
+
+---
+
+## PHASE 8: ADVANCED FEATURES (Week 12)
+**Goal:** Additional gameplay systems
+
+### Week 12: Extras
+**Tasks:**
+- [ ] Add pickups (health, shield potions)
+- [ ] Create loot spawners
+- [ ] Add weapon rarity system
+- [ ] Implement fall damage
+- [ ] Add emotes (optional)
+- [ ] Create storm/zone system (basic)
+- [ ] Add minimap
+- [ ] Improve build editing (advanced)
+
+**Deliverable:** Enhanced gameplay with pickups and items
+
+**Pickups:**
+- Small Shield: +25 shield
+- Large Shield: +50 shield
+- Medkit: +100 health
+- Bandages: +15 health
+- Ammo boxes: Refill ammo
+
+---
+
+## PHASE 9: POLISH & OPTIMIZATION (Week 13)
+**Goal:** Make it feel good
+
+### Week 13: Polish
+**Tasks:**
+- [ ] Add sound effects (shooting, footsteps, building)
+- [ ] Add music (menu, gameplay)
+- [ ] Improve particle effects
+- [ ] Add impact effects (bullet hits)
+- [ ] Polish animations
+- [ ] Improve UI transitions
+- [ ] Add screen shake for shooting
+- [ ] Optimize performance
+- [ ] Fix all known bugs
+
+**Deliverable:** Polished, good-feeling game
+
+**Polish Checklist:**
+- Every action has sound
+- Weapons feel punchy
+- Builds snap satisfyingly
+- UI is clear and readable
+- Game runs at 60+ FPS
+
+---
+
+## PHASE 10: MULTIPLAYER (Weeks 14-16) [OPTIONAL]
+**Goal:** Online multiplayer support
+
+### Week 14: Basic Replication
+**Tasks:**
+- [ ] Enable replication on all actors
+- [ ] Replicate player movement
+- [ ] Replicate shooting
+- [ ] Replicate health/damage
+- [ ] Test 2-4 players locally
+
+**Deliverable:** Basic multiplayer working in LAN
+
+---
+
+### Week 15: Build Replication
+**Tasks:**
+- [ ] Replicate build placement
+- [ ] Replicate build destruction
+- [ ] Replicate resource collection
+- [ ] Fix build preview for clients
+- [ ] Test with 10+ players
+
+**Deliverable:** Building works in multiplayer
+
+---
+
+### Week 16: Multiplayer Polish
+**Tasks:**
+- [ ] Add player names
+- [ ] Implement server browser (or matchmaking)
+- [ ] Add ping display
+- [ ] Optimize network traffic
+- [ ] Add client prediction
+- [ ] Implement lag compensation
+- [ ] Test 50+ players (stress test)
+
+**Deliverable:** Stable multiplayer experience
+
+---
+
+## BONUS FEATURES (Post-Launch)
+
+### Cosmetics
+- Character skins
+- Weapon wraps
+- Backbling
+- Pickaxe skins
+- Emotes/dances
+
+### Advanced Building
+- Build editing system
+- Pre-edit buildings
+- Turbo building
+- Build sensitivity settings
+
+### Additional Weapons
+- Pistols
+- Explosive weapons
+- Melee weapons
+- Legendary variants
+
+### Vehicles
+- ATK (golf cart)
+- Shopping cart
+- Helicopter
+
+### Storm System
+- Shrinking circle
+- Multiple phases
+- Storm damage scaling
+- Safe zone indicator
+
+### Ranked Mode
+- MMR system
+- Ranked divisions
+- Seasonal rewards
+
+---
+
+## SUCCESS METRICS
+
+### Minimum Viable Product (MVP)
+- [x] Player movement
+- [x] Shooting system
+- [x] Resource harvesting
+- [x] Building (4 pieces)
+- [x] Basic UI
+- [x] Win condition
+
+### Full Featured
+- [ ] All MVP features polished
+- [ ] 3+ weapon types
+- [ ] Full map with POIs
+- [ ] Pickups and items
+- [ ] Sound and music
+- [ ] Multiplayer (optional)
+
+### Production Ready
+- [ ] All full features
+- [ ] 50+ players supported
+- [ ] Ranked/casual modes
+- [ ] Anti-cheat
+- [ ] Server infrastructure
+- [ ] Cosmetic system
+
+---
+
+## TROUBLESHOOTING COMMON ISSUES
+
+### "Building doesn't work"
+1. Check bInBuildMode is true
+2. Verify CurrentBuildPieceClass is set
+3. Check grid snapping math
+4. Ensure preview material is assigned
+
+### "Shooting doesn't work"
+1. Verify Fire input is bound
+2. Check weapon is equipped
+3. Ensure CurrentAmmo > 0
+4. Check line trace is working (DrawDebugLine)
+
+### "Performance is bad"
+1. Reduce build count limit
+2. Add LODs to all meshes
+3. Use instanced meshes
+4. Enable culling
+5. Reduce particle counts
+
+### "Multiplayer desync"
+1. Enable replication on all variables
+2. Use server-authoritative movement
+3. Add client prediction
+4. Implement lag compensation
+
+---
+
+## RESOURCES & LEARNING
+
+### Recommended Tutorials
+- Unreal Engine official documentation
+- YouTube: "Third Person Shooter Unreal"
+- YouTube: "Building System Unreal Engine"
+- YouTube: "Fortnite Clone Tutorial"
+
+### Asset Packs
+- Quixel Megascans (free with Unreal)
+- Starter Content (included)
+- Asset Store weapons
+- Mixamo for animations
+
+### Communities
+- Unreal Engine Forums
+- r/unrealengine subreddit
+- Unreal Slackers Discord
+- Stack Overflow
+
+---
+
+## FINAL THOUGHTS
+
+**Start small.** Don't try to build everything at once.
+
+**Test constantly.** Play your game every day.
+
+**Iterate quickly.** Don't perfect one system before moving on.
+
+**Get feedback.** Share with friends and listen to their experience.
+
+**Have fun!** This is a learning project, enjoy the process.
+
+---
+
+**Good luck building your Fortnite clone! 🎮**
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FNWeapon.generated.h"
+
+UENUM(BlueprintType)
+enum class EWeaponType : uint8
+{
+    Hitscan UMETA(DisplayName = "Hitscan"),
+    Projectile UMETA(DisplayName = "Projectile")
+};
+
+UENUM(BlueprintType)
+enum class EWeaponRarity : uint8
+{
+    Common UMETA(DisplayName = "Common"),
+    Uncommon UMETA(DisplayName = "Uncommon"),
+    Rare UMETA(DisplayName = "Rare"),
+    Epic UMETA(DisplayName = "Epic"),
+    Legendary UMETA(DisplayName = "Legendary")
+};
+
+UCLASS()
+class FORTNITECLONE_API AFNWeapon : public AActor
+{
+    GENERATED_BODY()
+    
+public:    
+    AFNWeapon();
+
+protected:
+    virtual void BeginPlay() override;
+
+public:    
+    virtual void Tick(float DeltaTime) override;
+
+    // Components
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    USkeletalMeshComponent* WeaponMesh;
+
+    // Weapon Stats
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    FString WeaponName;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    EWeaponType WeaponType;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    EWeaponRarity WeaponRarity;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float BaseDamage = 30.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float HeadshotMultiplier = 2.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float FireRate = 0.1f; // Time between shots
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float Range = 10000.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float Spread = 1.0f; // Accuracy
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    int32 MagazineSize = 30;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    int32 CurrentAmmo = 30;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    int32 ReserveAmmo = 90;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float ReloadTime = 2.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    bool bIsAutomatic = true;
+
+    // Projectile (if projectile weapon)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    TSubclassOf<AActor> ProjectileClass;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon Stats")
+    float ProjectileSpeed = 5000.0f;
+
+    // State
+    UPROPERTY(BlueprintReadOnly, Category = "State")
+    bool bIsFiring = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "State")
+    bool bIsReloading = false;
+
+    FTimerHandle FireTimerHandle;
+    FTimerHandle ReloadTimerHandle;
+
+    // Functions
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void StartFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void StopFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void Fire();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void Reload();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void FinishReload();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void HitscanFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void ProjectileFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    FVector GetMuzzleLocation();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    FVector GetFireDirection();
+
+    UFUNCTION(BlueprintCallable, Category = "Weapon")
+    void ApplyDamage(AActor* HitActor, float Damage, const FHitResult& HitResult);
+};
+
+#include "FNWeapon.h"
+#include "FNPlayerCharacter.h"
+#include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
+#include "GameFramework/DamageType.h"
+
+AFNWeapon::AFNWeapon()
+{
+    PrimaryActorTick.bCanEverTick = true;
+
+    WeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("WeaponMesh"));
+    RootComponent = WeaponMesh;
+}
+
+void AFNWeapon::BeginPlay()
+{
+    Super::BeginPlay();
+    CurrentAmmo = MagazineSize;
+}
+
+void AFNWeapon::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+}
+
+void AFNWeapon::StartFire()
+{
+    if (bIsReloading)
+    {
+        return;
+    }
+
+    bIsFiring = true;
+    Fire();
+
+    if (bIsAutomatic)
+    {
+        GetWorldTimerManager().SetTimer(FireTimerHandle, this, &AFNWeapon::Fire, FireRate, true);
+    }
+}
+
+void AFNWeapon::StopFire()
+{
+    bIsFiring = false;
+    GetWorldTimerManager().ClearTimer(FireTimerHandle);
+}
+
+void AFNWeapon::Fire()
+{
+    if (bIsReloading || CurrentAmmo <= 0)
+    {
+        if (CurrentAmmo <= 0 && ReserveAmmo > 0)
+        {
+            Reload();
+        }
+        return;
+    }
+
+    CurrentAmmo--;
+
+    if (WeaponType == EWeaponType::Hitscan)
+    {
+        HitscanFire();
+    }
+    else if (WeaponType == EWeaponType::Projectile)
+    {
+        ProjectileFire();
+    }
+
+    // Play fire effects here (sound, muzzle flash, etc.)
+}
+
+void AFNWeapon::Reload()
+{
+    if (bIsReloading || CurrentAmmo == MagazineSize || ReserveAmmo <= 0)
+    {
+        return;
+    }
+
+    bIsReloading = true;
+    StopFire();
+
+    GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &AFNWeapon::FinishReload, ReloadTime, false);
+}
+
+void AFNWeapon::FinishReload()
+{
+    int32 AmmoNeeded = MagazineSize - CurrentAmmo;
+    int32 AmmoToReload = FMath::Min(AmmoNeeded, ReserveAmmo);
+
+    CurrentAmmo += AmmoToReload;
+    ReserveAmmo -= AmmoToReload;
+
+    bIsReloading = false;
+}
+
+void AFNWeapon::HitscanFire()
+{
+    AFNPlayerCharacter* OwnerCharacter = Cast<AFNPlayerCharacter>(GetOwner());
+    if (!OwnerCharacter)
+    {
+        return;
+    }
+
+    // Get camera location and direction
+    APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController());
+    if (!PC)
+    {
+        return;
+    }
+
+    FVector CameraLocation;
+    FRotator CameraRotation;
+    PC->GetPlayerViewPoint(CameraLocation, CameraRotation);
+
+    // Apply spread
+    float SpreadAngle = Spread;
+    FVector FireDirection = CameraRotation.Vector();
+    
+    float RandomX = FMath::FRandRange(-SpreadAngle, SpreadAngle);
+    float RandomY = FMath::FRandRange(-SpreadAngle, SpreadAngle);
+    
+    FRotator SpreadRotation = FRotator(RandomY, RandomX, 0);
+    FireDirection = SpreadRotation.RotateVector(FireDirection);
+
+    FVector TraceEnd = CameraLocation + (FireDirection * Range);
+
+    // Line trace
+    FHitResult HitResult;
+    FCollisionQueryParams QueryParams;
+    QueryParams.AddIgnoredActor(this);
+    QueryParams.AddIgnoredActor(OwnerCharacter);
+    QueryParams.bTraceComplex = true;
+
+    bool bHit = GetWorld()->LineTraceSingleByChannel(
+        HitResult,
+        CameraLocation,
+        TraceEnd,
+        ECC_Visibility,
+        QueryParams
+    );
+
+    if (bHit)
+    {
+        // Apply damage
+        AActor* HitActor = HitResult.GetActor();
+        if (HitActor)
+        {
+            float DamageToApply = BaseDamage;
+
+            // Check for headshot
+            if (HitResult.BoneName == "head" || HitResult.BoneName == "Head")
+            {
+                DamageToApply *= HeadshotMultiplier;
+            }
+
+            ApplyDamage(HitActor, DamageToApply, HitResult);
+        }
+
+        // Visual feedback
+        DrawDebugLine(GetWorld(), CameraLocation, HitResult.Location, FColor::Red, false, 1.0f, 0, 1.0f);
+        DrawDebugPoint(GetWorld(), HitResult.Location, 10.0f, FColor::Red, false, 1.0f);
+    }
+    else
+    {
+        DrawDebugLine(GetWorld(), CameraLocation, TraceEnd, FColor::White, false, 1.0f, 0, 1.0f);
+    }
+}
+
+void AFNWeapon::ProjectileFire()
+{
+    if (!ProjectileClass)
+    {
+        return;
+    }
+
+    FVector MuzzleLocation = GetMuzzleLocation();
+    FVector FireDirection = GetFireDirection();
+
+    FTransform SpawnTransform;
+    SpawnTransform.SetLocation(MuzzleLocation);
+    SpawnTransform.SetRotation(FireDirection.ToOrientationQuat());
+
+    AActor* Projectile = GetWorld()->SpawnActor<AActor>(ProjectileClass, SpawnTransform);
+
+    // Set projectile velocity if it has a movement component
+    // This would need a custom projectile class
+}
+
+FVector AFNWeapon::GetMuzzleLocation()
+{
+    if (WeaponMesh)
+    {
+        return WeaponMesh->GetSocketLocation("MuzzleSocket");
+    }
+    return GetActorLocation();
+}
+
+FVector AFNWeapon::GetFireDirection()
+{
+    AFNPlayerCharacter* OwnerCharacter = Cast<AFNPlayerCharacter>(GetOwner());
+    if (OwnerCharacter)
+    {
+        APlayerController* PC = Cast<APlayerController>(OwnerCharacter->GetController());
+        if (PC)
+        {
+            FVector CameraLocation;
+            FRotator CameraRotation;
+            PC->GetPlayerViewPoint(CameraLocation, CameraRotation);
+            
+            // Apply spread
+            float SpreadAngle = Spread;
+            FVector Direction = CameraRotation.Vector();
+            
+            float RandomX = FMath::FRandRange(-SpreadAngle, SpreadAngle);
+            float RandomY = FMath::FRandRange(-SpreadAngle, SpreadAngle);
+            
+            FRotator SpreadRotation = FRotator(RandomY, RandomX, 0);
+            return SpreadRotation.RotateVector(Direction);
+        }
+    }
+    
+    return GetActorForwardVector();
+}
+
+void AFNWeapon::ApplyDamage(AActor* HitActor, float Damage, const FHitResult& HitResult)
+{
+    if (!HitActor)
+    {
+        return;
+    }
+
+    AFNPlayerCharacter* OwnerCharacter = Cast<AFNPlayerCharacter>(GetOwner());
+    AController* InstigatorController = OwnerCharacter ? OwnerCharacter->GetController() : nullptr;
+
+    UGameplayStatics::ApplyPointDamage(
+        HitActor,
+        Damage,
+        -HitResult.Normal,
+        HitResult,
+        InstigatorController,
+        this,
+        UDamageType::StaticClass()
+    );
+}
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "FNPlayerCharacter.generated.h"
+
+class USpringArmComponent;
+class UCameraComponent;
+class AFNWeapon;
+class AFNBuildPiece;
+
+UCLASS()
+class FORTNITECLONE_API AFNPlayerCharacter : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AFNPlayerCharacter();
+
+protected:
+    virtual void BeginPlay() override;
+
+public:
+    virtual void Tick(float DeltaTime) override;
+    virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+    // Camera Components
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+    USpringArmComponent* SpringArm;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+    UCameraComponent* Camera;
+
+    // Movement
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
+    float WalkSpeed = 600.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
+    float SprintSpeed = 900.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Movement")
+    float CrouchSpeed = 300.0f;
+
+    bool bIsSprinting = false;
+    bool bIsAiming = false;
+
+    // Inventory
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+    TArray<AFNWeapon*> Inventory;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+    int32 CurrentWeaponIndex = 0;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Inventory")
+    int32 MaxInventorySlots = 5;
+
+    // Resources
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources")
+    int32 Wood = 0;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources")
+    int32 Brick = 0;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources")
+    int32 Metal = 0;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resources")
+    int32 MaxResourceAmount = 999;
+
+    // Health & Shield
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float Health = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float MaxHealth = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float Shield = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stats")
+    float MaxShield = 100.0f;
+
+    // Building
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Building")
+    bool bInBuildMode = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Building")
+    TSubclassOf<AFNBuildPiece> CurrentBuildPieceClass;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Building")
+    AFNBuildPiece* BuildPreview;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Building")
+    float BuildGridSize = 400.0f;
+
+    // Input Functions
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void LookUp(float Value);
+    void Turn(float Value);
+    void StartSprint();
+    void StopSprint();
+    void StartCrouch();
+    void StopCrouch();
+    void StartJump();
+    void StopJump();
+
+    // Combat Functions
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void StartFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void StopFire();
+
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void StartAim();
+
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void StopAim();
+
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void Reload();
+
+    // Weapon Functions
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    void SwitchWeapon(int32 Index);
+
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    void NextWeapon();
+
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    void PreviousWeapon();
+
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    bool AddWeapon(AFNWeapon* Weapon);
+
+    UFUNCTION(BlueprintCallable, Category = "Inventory")
+    AFNWeapon* GetCurrentWeapon();
+
+    // Resource Functions
+    UFUNCTION(BlueprintCallable, Category = "Resources")
+    void AddResource(FString ResourceType, int32 Amount);
+
+    UFUNCTION(BlueprintCallable, Category = "Resources")
+    bool HasEnoughResources(FString ResourceType, int32 Amount);
+
+    UFUNCTION(BlueprintCallable, Category = "Resources")
+    void RemoveResource(FString ResourceType, int32 Amount);
+
+    // Building Functions
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    void ToggleBuildMode();
+
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    void SelectBuildPiece(TSubclassOf<AFNBuildPiece> PieceClass);
+
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    void PlaceBuildPiece();
+
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    void UpdateBuildPreview();
+
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    FVector SnapToGrid(FVector Location);
+
+    UFUNCTION(BlueprintCallable, Category = "Building")
+    bool CanPlaceBuild(FVector Location, FRotator Rotation);
+
+    // Damage
+    UFUNCTION(BlueprintCallable, Category = "Combat")
+    void TakeDamageCustom(float DamageAmount);
+
+    virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, 
+        class AController* EventInstigator, AActor* DamageCauser) override;
+};
+
+#include "FNPlayerCharacter.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "FNWeapon.h"
+#include "FNBuildPiece.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "DrawDebugHelpers.h"
+
+AFNPlayerCharacter::AFNPlayerCharacter()
+{
+    PrimaryActorTick.bCanEverTick = true;
+
+    // Create Spring Arm
+    SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
+    SpringArm->SetupAttachment(RootComponent);
+    SpringArm->TargetArmLength = 300.0f;
+    SpringArm->bUsePawnControlRotation = true;
+    SpringArm->bEnableCameraLag = true;
+    SpringArm->CameraLagSpeed = 10.0f;
+    SpringArm->SocketOffset = FVector(0.0f, 50.0f, 70.0f); // Over-the-shoulder
+
+    // Create Camera
+    Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+    Camera->SetupAttachment(SpringArm, USpringArmComponent::SocketName);
+
+    // Movement settings
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    GetCharacterMovement()->JumpZVelocity = 600.0f;
+    GetCharacterMovement()->AirControl = 0.3f;
+    GetCharacterMovement()->CrouchedHalfHeight = 60.0f;
+
+    bUseControllerRotationYaw = false;
+    GetCharacterMovement()->bOrientRotationToMovement = false;
+}
+
+void AFNPlayerCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+}
+
+void AFNPlayerCharacter::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+
+    if (bInBuildMode)
+    {
+        UpdateBuildPreview();
+    }
+
+    // Update camera when aiming
+    if (bIsAiming)
+    {
+        SpringArm->TargetArmLength = FMath::FInterpTo(SpringArm->TargetArmLength, 150.0f, DeltaTime, 10.0f);
+    }
+    else
+    {
+        SpringArm->TargetArmLength = FMath::FInterpTo(SpringArm->TargetArmLength, 300.0f, DeltaTime, 10.0f);
+    }
+}
+
+void AFNPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+    // Movement
+    PlayerInputComponent->BindAxis("MoveForward", this, &AFNPlayerCharacter::MoveForward);
+    PlayerInputComponent->BindAxis("MoveRight", this, &AFNPlayerCharacter::MoveRight);
+    PlayerInputComponent->BindAxis("LookUp", this, &AFNPlayerCharacter::LookUp);
+    PlayerInputComponent->BindAxis("Turn", this, &AFNPlayerCharacter::Turn);
+
+    // Actions
+    PlayerInputComponent->BindAction("Jump", IE_Pressed, this, &AFNPlayerCharacter::StartJump);
+    PlayerInputComponent->BindAction("Jump", IE_Released, this, &AFNPlayerCharacter::StopJump);
+    PlayerInputComponent->BindAction("Sprint", IE_Pressed, this, &AFNPlayerCharacter::StartSprint);
+    PlayerInputComponent->BindAction("Sprint", IE_Released, this, &AFNPlayerCharacter::StopSprint);
+    PlayerInputComponent->BindAction("Crouch", IE_Pressed, this, &AFNPlayerCharacter::StartCrouch);
+    PlayerInputComponent->BindAction("Crouch", IE_Released, this, &AFNPlayerCharacter::StopCrouch);
+
+    // Combat
+    PlayerInputComponent->BindAction("Fire", IE_Pressed, this, &AFNPlayerCharacter::StartFire);
+    PlayerInputComponent->BindAction("Fire", IE_Released, this, &AFNPlayerCharacter::StopFire);
+    PlayerInputComponent->BindAction("Aim", IE_Pressed, this, &AFNPlayerCharacter::StartAim);
+    PlayerInputComponent->BindAction("Aim", IE_Released, this, &AFNPlayerCharacter::StopAim);
+    PlayerInputComponent->BindAction("Reload", IE_Pressed, this, &AFNPlayerCharacter::Reload);
+
+    // Building
+    PlayerInputComponent->BindAction("BuildMode", IE_Pressed, this, &AFNPlayerCharacter::ToggleBuildMode);
+    PlayerInputComponent->BindAction("PlaceBuild", IE_Pressed, this, &AFNPlayerCharacter::PlaceBuildPiece);
+}
+
+void AFNPlayerCharacter::MoveForward(float Value)
+{
+    if (Controller && Value != 0.0f)
+    {
+        const FRotator Rotation = Controller->GetControlRotation();
+        const FRotator YawRotation(0, Rotation.Yaw, 0);
+        const FVector Direction = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::X);
+        AddMovementInput(Direction, Value);
+    }
+}
+
+void AFNPlayerCharacter::MoveRight(float Value)
+{
+    if (Controller && Value != 0.0f)
+    {
+        const FRotator Rotation = Controller->GetControlRotation();
+        const FRotator YawRotation(0, Rotation.Yaw, 0);
+        const FVector Direction = FRotationMatrix(YawRotation).GetUnitAxis(EAxis::Y);
+        AddMovementInput(Direction, Value);
+    }
+}
+
+void AFNPlayerCharacter::LookUp(float Value)
+{
+    AddControllerPitchInput(Value);
+}
+
+void AFNPlayerCharacter::Turn(float Value)
+{
+    AddControllerYawInput(Value);
+}
+
+void AFNPlayerCharacter::StartSprint()
+{
+    bIsSprinting = true;
+    GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+}
+
+void AFNPlayerCharacter::StopSprint()
+{
+    bIsSprinting = false;
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void AFNPlayerCharacter::StartCrouch()
+{
+    Crouch();
+    GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
+}
+
+void AFNPlayerCharacter::StopCrouch()
+{
+    UnCrouch();
+    GetCharacterMovement()->MaxWalkSpeed = bIsSprinting ? SprintSpeed : WalkSpeed;
+}
+
+void AFNPlayerCharacter::StartJump()
+{
+    Jump();
+}
+
+void AFNPlayerCharacter::StopJump()
+{
+    StopJumping();
+}
+
+void AFNPlayerCharacter::StartFire()
+{
+    AFNWeapon* CurrentWeapon = GetCurrentWeapon();
+    if (CurrentWeapon && !bInBuildMode)
+    {
+        CurrentWeapon->StartFire();
+    }
+}
+
+void AFNPlayerCharacter::StopFire()
+{
+    AFNWeapon* CurrentWeapon = GetCurrentWeapon();
+    if (CurrentWeapon)
+    {
+        CurrentWeapon->StopFire();
+    }
+}
+
+void AFNPlayerCharacter::StartAim()
+{
+    bIsAiming = true;
+}
+
+void AFNPlayerCharacter::StopAim()
+{
+    bIsAiming = false;
+}
+
+void AFNPlayerCharacter::Reload()
+{
+    AFNWeapon* CurrentWeapon = GetCurrentWeapon();
+    if (CurrentWeapon)
+    {
+        CurrentWeapon->Reload();
+    }
+}
+
+void AFNPlayerCharacter::SwitchWeapon(int32 Index)
+{
+    if (Index >= 0 && Index < Inventory.Num() && Inventory[Index] != nullptr)
+    {
+        // Hide current weapon
+        AFNWeapon* CurrentWeapon = GetCurrentWeapon();
+        if (CurrentWeapon)
+        {
+            CurrentWeapon->SetActorHiddenInGame(true);
+        }
+
+        // Switch to new weapon
+        CurrentWeaponIndex = Index;
+        Inventory[Index]->SetActorHiddenInGame(false);
+    }
+}
+
+void AFNPlayerCharacter::NextWeapon()
+{
+    int32 NextIndex = (CurrentWeaponIndex + 1) % MaxInventorySlots;
+    SwitchWeapon(NextIndex);
+}
+
+void AFNPlayerCharacter::PreviousWeapon()
+{
+    int32 PrevIndex = (CurrentWeaponIndex - 1 + MaxInventorySlots) % MaxInventorySlots;
+    SwitchWeapon(PrevIndex);
+}
+
+bool AFNPlayerCharacter::AddWeapon(AFNWeapon* Weapon)
+{
+    if (Inventory.Num() < MaxInventorySlots)
+    {
+        Inventory.Add(Weapon);
+        Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetIncludingScale, TEXT("WeaponSocket"));
+        Weapon->SetOwner(this);
+        return true;
+    }
+    return false;
+}
+
+AFNWeapon* AFNPlayerCharacter::GetCurrentWeapon()
+{
+    if (Inventory.IsValidIndex(CurrentWeaponIndex))
+    {
+        return Inventory[CurrentWeaponIndex];
+    }
+    return nullptr;
+}
+
+void AFNPlayerCharacter::AddResource(FString ResourceType, int32 Amount)
+{
+    if (ResourceType == "Wood")
+    {
+        Wood = FMath::Clamp(Wood + Amount, 0, MaxResourceAmount);
+    }
+    else if (ResourceType == "Brick")
+    {
+        Brick = FMath::Clamp(Brick + Amount, 0, MaxResourceAmount);
+    }
+    else if (ResourceType == "Metal")
+    {
+        Metal = FMath::Clamp(Metal + Amount, 0, MaxResourceAmount);
+    }
+}
+
+bool AFNPlayerCharacter::HasEnoughResources(FString ResourceType, int32 Amount)
+{
+    if (ResourceType == "Wood")
+    {
+        return Wood >= Amount;
+    }
+    else if (ResourceType == "Brick")
+    {
+        return Brick >= Amount;
+    }
+    else if (ResourceType == "Metal")
+    {
+        return Metal >= Amount;
+    }
+    return false;
+}
+
+void AFNPlayerCharacter::RemoveResource(FString ResourceType, int32 Amount)
+{
+    if (ResourceType == "Wood")
+    {
+        Wood = FMath::Max(0, Wood - Amount);
+    }
+    else if (ResourceType == "Brick")
+    {
+        Brick = FMath::Max(0, Brick - Amount);
+    }
+    else if (ResourceType == "Metal")
+    {
+        Metal = FMath::Max(0, Metal - Amount);
+    }
+}
+
+void AFNPlayerCharacter::ToggleBuildMode()
+{
+    bInBuildMode = !bInBuildMode;
+
+    if (!bInBuildMode && BuildPreview)
+    {
+        BuildPreview->Destroy();
+        BuildPreview = nullptr;
+    }
+}
+
+void AFNPlayerCharacter::SelectBuildPiece(TSubclassOf<AFNBuildPiece> PieceClass)
+{
+    CurrentBuildPieceClass = PieceClass;
+}
+
+void AFNPlayerCharacter::PlaceBuildPiece()
+{
+    if (!bInBuildMode || !CurrentBuildPieceClass || !BuildPreview)
+    {
+        return;
+    }
+
+    FVector Location = BuildPreview->GetActorLocation();
+    FRotator Rotation = BuildPreview->GetActorRotation();
+
+    if (CanPlaceBuild(Location, Rotation))
+    {
+        // Check resources
+        // Assuming 10 resources per build for now
+        if (HasEnoughResources("Wood", 10))
+        {
+            // Spawn real build piece
+            AFNBuildPiece* NewBuild = GetWorld()->SpawnActor<AFNBuildPiece>(
+                CurrentBuildPieceClass, Location, Rotation);
+            
+            if (NewBuild)
+            {
+                NewBuild->SetIsPreview(false);
+                RemoveResource("Wood", 10);
+            }
+        }
+    }
+}
+
+void AFNPlayerCharacter::UpdateBuildPreview()
+{
+    if (!CurrentBuildPieceClass)
+    {
+        return;
+    }
+
+    // Line trace from camera
+    FVector CameraLocation;
+    FRotator CameraRotation;
+    Controller->GetPlayerViewPoint(CameraLocation, CameraRotation);
+
+    FVector TraceEnd = CameraLocation + (CameraRotation.Vector() * 1000.0f);
+
+    FHitResult HitResult;
+    FCollisionQueryParams Params;
+    Params.AddIgnoredActor(this);
+
+    bool bHit = GetWorld()->LineTraceSingleByChannel(
+        HitResult, CameraLocation, TraceEnd, ECC_Visibility, Params);
+
+    if (bHit)
+    {
+        FVector SnappedLocation = SnapToGrid(HitResult.Location);
+        FRotator BuildRotation = Controller->GetControlRotation();
+        BuildRotation.Pitch = 0.0f;
+        BuildRotation.Roll = 0.0f;
+        BuildRotation.Yaw = FMath::RoundToInt(BuildRotation.Yaw / 90.0f) * 90.0f;
+
+        // Spawn or update preview
+        if (!BuildPreview)
+        {
+            BuildPreview = GetWorld()->SpawnActor<AFNBuildPiece>(
+                CurrentBuildPieceClass, SnappedLocation, BuildRotation);
+            if (BuildPreview)
+            {
+                BuildPreview->SetIsPreview(true);
+            }
+        }
+        else
+        {
+            BuildPreview->SetActorLocation(SnappedLocation);
+            BuildPreview->SetActorRotation(BuildRotation);
+        }
+
+        // Update preview color based on validity
+        if (BuildPreview)
+        {
+            bool bValid = CanPlaceBuild(SnappedLocation, BuildRotation);
+            BuildPreview->UpdatePreviewColor(bValid);
+        }
+    }
+}
+
+FVector AFNPlayerCharacter::SnapToGrid(FVector Location)
+{
+    FVector SnappedLocation;
+    SnappedLocation.X = FMath::RoundToFloat(Location.X / BuildGridSize) * BuildGridSize;
+    SnappedLocation.Y = FMath::RoundToFloat(Location.Y / BuildGridSize) * BuildGridSize;
+    SnappedLocation.Z = FMath::RoundToFloat(Location.Z / BuildGridSize) * BuildGridSize;
+    return SnappedLocation;
+}
+
+bool AFNPlayerCharacter::CanPlaceBuild(FVector Location, FRotator Rotation)
+{
+    // Check for overlapping builds
+    TArray<AActor*> OverlappingActors;
+    FVector BoxExtent(BuildGridSize * 0.5f);
+    
+    TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes;
+    ObjectTypes.Add(UEngineTypes::ConvertToObjectType(ECC_WorldStatic));
+    
+    TArray<AActor*> ActorsToIgnore;
+    ActorsToIgnore.Add(this);
+
+    bool bHasOverlap = UKismetSystemLibrary::BoxOverlapActors(
+        GetWorld(), Location, BoxExtent, ObjectTypes, 
+        AFNBuildPiece::StaticClass(), ActorsToIgnore, OverlappingActors);
+
+    return !bHasOverlap;
+}
+
+void AFNPlayerCharacter::TakeDamageCustom(float DamageAmount)
+{
+    if (Shield > 0)
+    {
+        float ShieldDamage = FMath::Min(Shield, DamageAmount);
+        Shield -= ShieldDamage;
+        DamageAmount -= ShieldDamage;
+    }
+
+    if (DamageAmount > 0)
+    {
+        Health -= DamageAmount;
+        Health = FMath::Max(0.0f, Health);
+
+        if (Health <= 0)
+        {
+            // Player died
+            // TODO: Implement death logic
+        }
+    }
+}
+
+float AFNPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, 
+    AController* EventInstigator, AActor* DamageCauser)
+{
+    TakeDamageCustom(DamageAmount);
+    return DamageAmount;
+}
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FNHarvestable.generated.h"
+
+UENUM(BlueprintType)
+enum class EResourceType : uint8
+{
+    Wood UMETA(DisplayName = "Wood"),
+    Brick UMETA(DisplayName = "Brick"),
+    Metal UMETA(DisplayName = "Metal")
+};
+
+UCLASS()
+class FORTNITECLONE_API AFNHarvestable : public AActor
+{
+    GENERATED_BODY()
+    
+public:    
+    AFNHarvestable();
+
+protected:
+    virtual void BeginPlay() override;
+
+public:    
+    virtual void Tick(float DeltaTime) override;
+
+    // Components
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    UStaticMeshComponent* HarvestMesh;
+
+    // Resource Properties
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    EResourceType ResourceType;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    float MaxHealth = 200.0f;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Resource")
+    float CurrentHealth = 200.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    int32 ResourcePerHit = 5;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Resource")
+    int32 TotalResourceAmount = 50;
+
+    // Functions
+    UFUNCTION(BlueprintCallable, Category = "Resource")
+    void OnHarvested(AActor* Harvester, float Damage);
+
+    UFUNCTION(BlueprintCallable, Category = "Resource")
+    void GiveResources(AActor* Harvester);
+
+    UFUNCTION(BlueprintCallable, Category = "Resource")
+    FString GetResourceTypeName();
+
+    virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
+        class AController* EventInstigator, AActor* DamageCauser) override;
+
+    UFUNCTION(BlueprintCallable, Category = "Resource")
+    void DestroyHarvestable();
+};
+
+#include "FNHarvestable.h"
+#include "FNPlayerCharacter.h"
+#include "Components/StaticMeshComponent.h"
+
+AFNHarvestable::AFNHarvestable()
+{
+    PrimaryActorTick.bCanEverTick = false;
+
+    HarvestMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HarvestMesh"));
+    RootComponent = HarvestMesh;
+
+    HarvestMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    HarvestMesh->SetCollisionResponseToAllChannels(ECR_Block);
+}
+
+void AFNHarvestable::BeginPlay()
+{
+    Super::BeginPlay();
+    CurrentHealth = MaxHealth;
+}
+
+void AFNHarvestable::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+}
+
+void AFNHarvestable::OnHarvested(AActor* Harvester, float Damage)
+{
+    CurrentHealth -= Damage;
+
+    // Give resources
+    GiveResources(Harvester);
+
+    // Visual feedback (shake, particles, etc.)
+    // TODO: Add harvest hit effects
+
+    if (CurrentHealth <= 0)
+    {
+        DestroyHarvestable();
+    }
+}
+
+void AFNHarvestable::GiveResources(AActor* Harvester)
+{
+    AFNPlayerCharacter* Player = Cast<AFNPlayerCharacter>(Harvester);
+    if (!Player)
+    {
+        // Try to get player from controller
+        if (Harvester && Harvester->GetInstigator())
+        {
+            Player = Cast<AFNPlayerCharacter>(Harvester->GetInstigator());
+        }
+    }
+
+    if (Player)
+    {
+        FString ResourceName = GetResourceTypeName();
+        Player->AddResource(ResourceName, ResourcePerHit);
+    }
+}
+
+FString AFNHarvestable::GetResourceTypeName()
+{
+    switch (ResourceType)
+    {
+        case EResourceType::Wood:
+            return "Wood";
+        case EResourceType::Brick:
+            return "Brick";
+        case EResourceType::Metal:
+            return "Metal";
+        default:
+            return "Wood";
+    }
+}
+
+float AFNHarvestable::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,
+    AController* EventInstigator, AActor* DamageCauser)
+{
+    AActor* Harvester = DamageCauser;
+    if (!Harvester && EventInstigator)
+    {
+        Harvester = EventInstigator->GetPawn();
+    }
+
+    OnHarvested(Harvester, DamageAmount);
+    return DamageAmount;
+}
+
+void AFNHarvestable::DestroyHarvestable()
+{
+    // Play destruction effects
+    // Spawn final resource burst
+    // Play destruction sound
+
+    Destroy();
+}
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "FNGameMode.generated.h"
+
+UCLASS()
+class FORTNITECLONE_API AFNGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    AFNGameMode();
+
+protected:
+    virtual void BeginPlay() override;
+
+public:
+    // Player tracking
+    UPROPERTY(BlueprintReadOnly, Category = "Game")
+    TArray<APlayerController*> AlivePlayers;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game")
+    int32 MaxPlayers = 100;
+
+    // Match state
+    UPROPERTY(BlueprintReadOnly, Category = "Game")
+    bool bMatchInProgress = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game")
+    float LobbyTime = 60.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Game")
+    float MatchDuration = 1800.0f; // 30 minutes
+
+    // Storm (zone)
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Storm")
+    float StormDamage = 1.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Storm")
+    float StormTickRate = 1.0f;
+
+    // Functions
+    UFUNCTION(BlueprintCallable, Category = "Game")
+    void StartMatch();
+
+    UFUNCTION(BlueprintCallable, Category = "Game")
+    void EndMatch();
+
+    UFUNCTION(BlueprintCallable, Category = "Game")
+    void OnPlayerEliminated(APlayerController* Player);
+
+    UFUNCTION(BlueprintCallable, Category = "Game")
+    int32 GetAlivePlayerCount();
+
+    UFUNCTION(BlueprintCallable, Category = "Game")
+    void CheckForWinner();
+};
+
+#include "FNGameMode.h"
+#include "FNPlayerCharacter.h"
+#include "Kismet/GameplayStatics.h"
+
+AFNGameMode::AFNGameMode()
+{
+    // Set default pawn class
+    DefaultPawnClass = AFNPlayerCharacter::StaticClass();
+}
+
+void AFNGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+}
+
+void AFNGameMode::StartMatch()
+{
+    bMatchInProgress = true;
+
+    // Get all player controllers
+    TArray<AActor*> PlayerControllers;
+    UGameplayStatics::GetAllActorsOfClass(GetWorld(), APlayerController::StaticClass(), PlayerControllers);
+
+    for (AActor* Actor : PlayerControllers)
+    {
+        APlayerController* PC = Cast<APlayerController>(Actor);
+        if (PC)
+        {
+            AlivePlayers.Add(PC);
+        }
+    }
+}
+
+void AFNGameMode::EndMatch()
+{
+    bMatchInProgress = false;
+
+    // Show victory screen, stats, etc.
+}
+
+void AFNGameMode::OnPlayerEliminated(APlayerController* Player)
+{
+    if (Player)
+    {
+        AlivePlayers.Remove(Player);
+        CheckForWinner();
+    }
+}
+
+int32 AFNGameMode::GetAlivePlayerCount()
+{
+    return AlivePlayers.Num();
+}
+
+void AFNGameMode::CheckForWinner()
+{
+    if (AlivePlayers.Num() == 1)
+    {
+        // We have a winner!
+        EndMatch();
+    }
+    else if (AlivePlayers.Num() == 0)
+    {
+        // No winners (rare case)
+        EndMatch();
+    }
+}
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FNBuildPiece.generated.h"
+
+UENUM(BlueprintType)
+enum class EBuildPieceType : uint8
+{
+    Wall UMETA(DisplayName = "Wall"),
+    Floor UMETA(DisplayName = "Floor"),
+    Ramp UMETA(DisplayName = "Ramp"),
+    Roof UMETA(DisplayName = "Roof")
+};
+
+UENUM(BlueprintType)
+enum class EBuildMaterial : uint8
+{
+    Wood UMETA(DisplayName = "Wood"),
+    Brick UMETA(DisplayName = "Brick"),
+    Metal UMETA(DisplayName = "Metal")
+};
+
+UCLASS()
+class FORTNITECLONE_API AFNBuildPiece : public AActor
+{
+    GENERATED_BODY()
+    
+public:    
+    AFNBuildPiece();
+
+protected:
+    virtual void BeginPlay() override;
+
+public:    
+    virtual void Tick(float DeltaTime) override;
+
+    // Components
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+    UStaticMeshComponent* BuildMesh;
+
+    // Build Properties
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Build")
+    EBuildPieceType PieceType;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Build")
+    EBuildMaterial MaterialType;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Build")
+    float MaxHealth = 100.0f;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Build")
+    float CurrentHealth = 100.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Build")
+    int32 ResourceCost = 10;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Build")
+    bool bIsPreview = false;
+
+    UPROPERTY(BlueprintReadOnly, Category = "Build")
+    bool bIsBuilding = false; // Currently being constructed
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Build")
+    float BuildTime = 5.0f; // Time to reach full health
+
+    // Materials
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Materials")
+    UMaterialInterface* WoodMaterial;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Materials")
+    UMaterialInterface* BrickMaterial;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Materials")
+    UMaterialInterface* MetalMaterial;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Materials")
+    UMaterialInterface* PreviewMaterialValid;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Materials")
+    UMaterialInterface* PreviewMaterialInvalid;
+
+    FTimerHandle BuildTimerHandle;
+
+    // Functions
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void SetIsPreview(bool bPreview);
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void UpdatePreviewColor(bool bValid);
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void StartBuilding();
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void TickBuild();
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void FinishBuilding();
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void SetMaterialType(EBuildMaterial Material);
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void TakeDamageCustom(float DamageAmount);
+
+    virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent,
+        class AController* EventInstigator, AActor* DamageCauser) override;
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    void DestroyBuild();
+
+    UFUNCTION(BlueprintCallable, Category = "Build")
+    float GetHealthPercent() const;
+};
+
+#include "FNBuildPiece.h"
+#include "Components/StaticMeshComponent.h"
+#include "TimerManager.h"
+
+AFNBuildPiece::AFNBuildPiece()
+{
+    PrimaryActorTick.bCanEverTick = true;
+
+    BuildMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BuildMesh"));
+    RootComponent = BuildMesh;
+
+    // Enable collision
+    BuildMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    BuildMesh->SetCollisionResponseToAllChannels(ECR_Block);
+}
+
+void AFNBuildPiece::BeginPlay()
+{
+    Super::BeginPlay();
+    
+    if (!bIsPreview)
+    {
+        StartBuilding();
+    }
+}
+
+void AFNBuildPiece::Tick(float DeltaTime)
+{
+    Super::Tick(DeltaTime);
+}
+
+void AFNBuildPiece::SetIsPreview(bool bPreview)
+{
+    bIsPreview = bPreview;
+
+    if (bIsPreview)
+    {
+        // Disable collision for preview
+        BuildMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        
+        // Make translucent
+        UpdatePreviewColor(true);
+    }
+    else
+    {
+        // Enable collision
+        BuildMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        
+        // Set material based on type
+        SetMaterialType(MaterialType);
+    }
+}
+
+void AFNBuildPiece::UpdatePreviewColor(bool bValid)
+{
+    if (!bIsPreview)
+    {
+        return;
+    }
+
+    if (bValid && PreviewMaterialValid)
+    {
+        BuildMesh->SetMaterial(0, PreviewMaterialValid);
+    }
+    else if (!bValid && PreviewMaterialInvalid)
+    {
+        BuildMesh->SetMaterial(0, PreviewMaterialInvalid);
+    }
+}
+
+void AFNBuildPiece::StartBuilding()
+{
+    bIsBuilding = true;
+    CurrentHealth = 1.0f; // Start with minimal health
+
+    // Gradually increase health over time
+    GetWorldTimerManager().SetTimer(
+        BuildTimerHandle,
+        this,
+        &AFNBuildPiece::TickBuild,
+        0.1f,
+        true
+    );
+
+    SetMaterialType(MaterialType);
+}
+
+void AFNBuildPiece::TickBuild()
+{
+    if (!bIsBuilding)
+    {
+        return;
+    }
+
+    float HealthIncrement = (MaxHealth / BuildTime) * 0.1f;
+    CurrentHealth = FMath::Min(CurrentHealth + HealthIncrement, MaxHealth);
+
+    // Update visual based on health (optional)
+    // Could change opacity or color
+
+    if (CurrentHealth >= MaxHealth)
+    {
+        FinishBuilding();
+    }
+}
+
+void AFNBuildPiece::FinishBuilding()
+{
+    bIsBuilding = false;
+    CurrentHealth = MaxHealth;
+    GetWorldTimerManager().ClearTimer(BuildTimerHandle);
+}
+
+void AFNBuildPiece::SetMaterialType(EBuildMaterial Material)
+{
+    MaterialType = Material;
+
+    UMaterialInterface* MaterialToUse = nullptr;
+
+    switch (MaterialType)
+    {
+        case EBuildMaterial::Wood:
+            MaterialToUse = WoodMaterial;
+            MaxHealth = 150.0f;
+            break;
+        case EBuildMaterial::Brick:
+            MaterialToUse = BrickMaterial;
+            MaxHealth = 300.0f;
+            break;
+        case EBuildMaterial::Metal:
+            MaterialToUse = MetalMaterial;
+            MaxHealth = 500.0f;
+            break;
+    }
+
+    if (MaterialToUse && BuildMesh)
+    {
+        BuildMesh->SetMaterial(0, MaterialToUse);
+    }
+
+    // Adjust current health if already building
+    if (bIsBuilding && CurrentHealth > MaxHealth)
+    {
+        CurrentHealth = MaxHealth;
+    }
+}
+
+void AFNBuildPiece::TakeDamageCustom(float DamageAmount)
+{
+    CurrentHealth -= DamageAmount;
+    CurrentHealth = FMath::Max(0.0f, CurrentHealth);
+
+    if (CurrentHealth <= 0)
+    {
+        DestroyBuild();
+    }
+}
+
+float AFNBuildPiece::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent,
+    AController* EventInstigator, AActor* DamageCauser)
+{
+    TakeDamageCustom(DamageAmount);
+    return DamageAmount;
+}
+
+void AFNBuildPiece::DestroyBuild()
+{
+    // Play destruction effects here
+    // Spawn debris particles
+    // Play destruction sound
+
+    Destroy();
+}
+
+float AFNBuildPiece::GetHealthPercent() const
+{
+    return MaxHealth > 0 ? (CurrentHealth / MaxHealth) : 0.0f;
+}
+
+# BLUEPRINT-ONLY FORTNITE CLONE GUIDE
+
+**No C++ Required - Pure Visual Scripting**
+
+---
+
+## PROJECT SETUP
+
+1. Create **Third Person Blueprint** project (NOT C++)
+2. Name it "FortniteCloneBP"
+3. Include Starter Content
+
+---
+
+## PART 1: PLAYER MOVEMENT ENHANCEMENTS
+
+### Modify ThirdPersonCharacter Blueprint
+
+Open **Content/ThirdPerson/Blueprints/BP_ThirdPersonCharacter**
+
+#### Add Sprint System
+
+**Variables:**
+- `bIsSprinting` (Boolean)
+- `WalkSpeed` (Float) = 600
+- `SprintSpeed` (Float) = 900
+
+**Event Graph:**
+```
+Event Input Action Sprint (Pressed):
+  → Set bIsSprinting = True
+  → Set Max Walk Speed = SprintSpeed
+
+Event Input Action Sprint (Released):
+  → Set bIsSprinting = False
+  → Set Max Walk Speed = WalkSpeed
+```
+
+#### Add Crouch System
+
+**Variables:**
+- `CrouchSpeed` (Float) = 300
+
+**Event Graph:**
+```
+Event Input Action Crouch (Pressed):
+  → Crouch
+  → Set Max Walk Speed = CrouchSpeed
+
+Event Input Action Crouch (Released):
+  → UnCrouch
+  → Branch (bIsSprinting?)
+    → True: Set Max Walk Speed = SprintSpeed
+    → False: Set Max Walk Speed = WalkSpeed
+```
+
+---
+
+## PART 2: INVENTORY SYSTEM
+
+### Add Variables to Player Character
+
+```
+CurrentWeaponIndex (Integer) = 0
+Inventory (Array of Actor References)
+MaxInventorySlots (Integer) = 5
+```
+
+### Add Functions
+
+#### SwitchWeapon Function
+**Inputs:** `NewIndex` (Integer)
+
+**Logic:**
+```
+1. Is Valid? (Inventory[CurrentWeaponIndex])
+   → Set Actor Hidden in Game (True)
+
+2. Set CurrentWeaponIndex = NewIndex
+
+3. Is Valid? (Inventory[NewIndex])
+   → Set Actor Hidden in Game (False)
+```
+
+#### AddWeapon Function
+**Inputs:** `WeaponToAdd` (Actor)
+**Output:** `Success` (Boolean)
+
+**Logic:**
+```
+1. Array Length (Inventory) < MaxInventorySlots?
+   → Add (Inventory, WeaponToAdd)
+   → Attach to Component (Mesh, Socket: "WeaponSocket")
+   → Return True
+   
+2. Else:
+   → Return False
+```
+
+---
+
+## PART 3: RESOURCE SYSTEM
+
+### Add Variables to Player Character
+
+```
+Wood (Integer) = 0
+Brick (Integer) = 0
+Metal (Integer) = 0
+MaxResourceAmount (Integer) = 999
+```
+
+### Add Functions
+
+#### AddResource Function
+**Inputs:** 
+- `ResourceType` (Name)
+- `Amount` (Integer)
+
+**Logic:**
+```
+1. Switch on Name (ResourceType):
+
+   Case "Wood":
+     → Set Wood = Clamp(Wood + Amount, 0, MaxResourceAmount)
+   
+   Case "Brick":
+     → Set Brick = Clamp(Brick + Amount, 0, MaxResourceAmount)
+   
+   Case "Metal":
+     → Set Metal = Clamp(Metal + Amount, 0, MaxResourceAmount)
+```
+
+#### HasEnoughResources Function
+**Inputs:**
+- `ResourceType` (Name)
+- `Amount` (Integer)
+**Output:** `HasEnough` (Boolean)
+
+**Logic:**
+```
+Switch on Name (ResourceType):
+
+  Case "Wood":
+    → Return (Wood >= Amount)
+  
+  Case "Brick":
+    → Return (Brick >= Amount)
+  
+  Case "Metal":
+    → Return (Metal >= Amount)
+```
+
+---
+
+## PART 4: WEAPON ACTOR
+
+### Create BP_Weapon_Base
+
+1. Create new Actor Blueprint
+2. Name: "BP_Weapon_Base"
+
+#### Components:
+- **StaticMesh** (or SkeletalMesh) for weapon model
+- Add socket "MuzzleSocket" to mesh
+
+#### Variables:
+```
+WeaponName (String)
+BaseDamage (Float) = 30
+FireRate (Float) = 0.1
+Range (Float) = 10000
+Spread (Float) = 1.0
+MagazineSize (Integer) = 30
+CurrentAmmo (Integer) = 30
+ReserveAmmo (Integer) = 90
+ReloadTime (Float) = 2.0
+bIsAutomatic (Boolean) = True
+bIsFiring (Boolean) = False
+bIsReloading (Boolean) = False
+```
+
+#### Fire Function
+
+**Logic:**
+```
+1. Branch (bIsReloading OR CurrentAmmo <= 0):
+   → Return
+
+2. Decrement CurrentAmmo
+
+3. Get Owner → Cast to ThirdPersonCharacter
+   → Get Controller → Cast to PlayerController
+   → Get Player View Point (Location, Rotation)
+
+4. Line Trace by Channel:
+   Start: Camera Location
+   End: Camera Location + (Forward Vector * Range)
+   Add random spread to direction
+   
+5. Break Hit Result:
+   → Apply Damage to Hit Actor
+   → Spawn Impact Effect at Hit Location
+
+6. If bIsAutomatic:
+   → Set Timer by Function Name (Fire, FireRate, Looping)
+```
+
+#### StartFire Function
+```
+Set bIsFiring = True
+→ Fire
+→ If bIsAutomatic:
+    → Set Timer (Fire function, FireRate, loop)
+```
+
+#### StopFire Function
+```
+Set bIsFiring = False
+→ Clear Timer by Function Name (Fire)
+```
+
+#### Reload Function
+```
+1. Branch (bIsReloading OR CurrentAmmo == MagazineSize OR ReserveAmmo <= 0):
+   → Return
+
+2. Set bIsReloading = True
+   → StopFire
+
+3. Set Timer by Function Name (FinishReload, ReloadTime, once)
+```
+
+#### FinishReload Function
+```
+AmmoNeeded = MagazineSize - CurrentAmmo
+AmmoToReload = Min(AmmoNeeded, ReserveAmmo)
+
+Set CurrentAmmo = CurrentAmmo + AmmoToReload
+Set ReserveAmmo = ReserveAmmo - AmmoToReload
+Set bIsReloading = False
+```
+
+---
+
+## PART 5: HARVESTABLE RESOURCES
+
+### Create BP_Harvestable_Base
+
+1. Create Actor Blueprint
+2. Name: "BP_Harvestable_Base"
+
+#### Components:
+- **StaticMesh** (tree, rock, car, etc.)
+
+#### Variables:
+```
+ResourceType (Name) = "Wood"
+MaxHealth (Float) = 200
+CurrentHealth (Float) = 200
+ResourcePerHit (Integer) = 5
+```
+
+#### Event AnyDamage
+
+**Logic:**
+```
+1. Subtract Damage from CurrentHealth
+
+2. Get Damage Causer → Cast to ThirdPersonCharacter
+   → Call AddResource (ResourceType, ResourcePerHit)
+
+3. Branch (CurrentHealth <= 0):
+   → Spawn Destruction Effect
+   → Destroy Actor
+```
+
+---
+
+## PART 6: BUILDING SYSTEM
+
+### Create BP_BuildPiece_Base
+
+1. Create Actor Blueprint
+2. Name: "BP_BuildPiece_Base"
+
+#### Components:
+- **StaticMesh**
+
+#### Variables:
+```
+PieceType (Name) = "Wall"
+MaterialType (Name) = "Wood"
+MaxHealth (Float) = 150
+CurrentHealth (Float) = 150
+ResourceCost (Integer) = 10
+bIsPreview (Boolean) = False
+bIsBuilding (Boolean) = False
+BuildTime (Float) = 5.0
+```
+
+#### Construction Script
+
+**Logic:**
+```
+Branch (bIsPreview):
+  True Path:
+    → Set Collision Enabled = No Collision
+    → Set Material = M_PreviewValid (translucent green)
+  
+  False Path:
+    → Set Collision Enabled = Query and Physics
+    → Select Material based on MaterialType:
+        "Wood" → M_Wood
+        "Brick" → M_Brick
+        "Metal" → M_Metal
+```
+
+#### UpdatePreviewColor Function
+**Input:** `bValid` (Boolean)
+
+**Logic:**
+```
+Branch (bValid):
+  True: Set Material = M_PreviewValid (green)
+  False: Set Material = M_PreviewInvalid (red)
+```
+
+#### Event BeginPlay
+```
+Branch (NOT bIsPreview):
+  → StartBuilding
+```
+
+#### StartBuilding Function
+```
+Set bIsBuilding = True
+Set CurrentHealth = 1.0
+
+Set Timer by Function Name (TickBuild, 0.1, Looping)
+```
+
+#### TickBuild Function
+```
+If NOT bIsBuilding:
+  → Return
+
+HealthIncrement = (MaxHealth / BuildTime) * 0.1
+CurrentHealth = Min(CurrentHealth + HealthIncrement, MaxHealth)
+
+If CurrentHealth >= MaxHealth:
+  → FinishBuilding
+```
+
+#### FinishBuilding Function
+```
+Set bIsBuilding = False
+Set CurrentHealth = MaxHealth
+Clear Timer by Function Name (TickBuild)
+```
+
+#### Event AnyDamage
+```
+Subtract Damage from CurrentHealth
+
+Branch (CurrentHealth <= 0):
+  → Spawn Destruction Effect
+  → Destroy Actor
+```
+
+---
+
+## PART 7: BUILD MODE IN PLAYER CHARACTER
+
+### Add Variables
+```
+bInBuildMode (Boolean) = False
+CurrentBuildPieceClass (Class Reference) = BP_Wall
+BuildPreview (Actor Reference) = None
+BuildGridSize (Float) = 400
+```
+
+### Add Functions
+
+#### ToggleBuildMode Function
+```
+Set bInBuildMode = NOT bInBuildMode
+
+Branch (NOT bInBuildMode AND BuildPreview is Valid):
+  → Destroy Actor (BuildPreview)
+  → Set BuildPreview = None
+```
+
+#### SelectBuildPiece Function
+**Input:** `PieceClass` (Class)
+
+**Logic:**
+```
+Set CurrentBuildPieceClass = PieceClass
+```
+
+#### SnapToGrid Function
+**Input:** `Location` (Vector)
+**Output:** `SnappedLocation` (Vector)
+
+**Logic:**
+```
+X = Round(Location.X / BuildGridSize) * BuildGridSize
+Y = Round(Location.Y / BuildGridSize) * BuildGridSize
+Z = Round(Location.Z / BuildGridSize) * BuildGridSize
+
+Return Make Vector(X, Y, Z)
+```
+
+#### UpdateBuildPreview Function (Called in Tick)
+
+**Logic:**
+```
+Branch (NOT bInBuildMode):
+  → Return
+
+1. Get Player Controller → Get Player View Point (Location, Rotation)
+
+2. Line Trace by Channel:
+   Start: Camera Location
+   End: Camera Location + (Forward * 1000)
+
+3. Branch (Hit?):
+   → SnapToGrid (Hit Location) → SnappedLocation
+   → Calculate Rotation (round to 90° increments)
+   
+4. Branch (BuildPreview is NOT Valid):
+   → Spawn Actor from Class (CurrentBuildPieceClass, SnappedLocation, Rotation)
+   → Set BuildPreview reference
+   → On spawned actor: Set bIsPreview = True
+   
+5. Else:
+   → Set Actor Location (SnappedLocation)
+   → Set Actor Rotation (Rotation)
+
+6. Check if placement is valid (no overlaps)
+   → UpdatePreviewColor (Valid?)
+```
+
+#### PlaceBuildPiece Function
+
+**Logic:**
+```
+Branch (NOT bInBuildMode OR BuildPreview is NOT Valid):
+  → Return
+
+Get BuildPreview Location and Rotation
+
+Branch (CanPlaceBuild? AND HasEnoughResources("Wood", 10)):
+  → Spawn Actor from Class (CurrentBuildPieceClass, Location, Rotation)
+  → On spawned actor: Set bIsPreview = False
+  → RemoveResource("Wood", 10)
+```
+
+#### CanPlaceBuild Function
+**Input:** `Location` (Vector)
+**Output:** `CanPlace` (Boolean)
+
+**Logic:**
+```
+Box Overlap Actors:
+  Location: Location
+  Half Size: (BuildGridSize/2, BuildGridSize/2, BuildGridSize/2)
+  Actor Class Filter: BP_BuildPiece_Base
+
+Return (OverlappingActors.Length == 0)
+```
+
+### Event Graph - Build Controls
+
+```
+Event Tick:
+  → Branch (bInBuildMode):
+      → UpdateBuildPreview
+
+Event Input Action BuildMode:
+  → ToggleBuildMode
+
+Event Input Action PlaceBuild (while in build mode):
+  → PlaceBuildPiece
+
+Event Input Key 1:
+  → SelectBuildPiece (BP_Wall)
+
+Event Input Key 2:
+  → SelectBuildPiece (BP_Floor)
+
+Event Input Key 3:
+  → SelectBuildPiece (BP_Ramp)
+
+Event Input Key 4:
+  → SelectBuildPiece (BP_Roof)
+```
+
+---
+
+## PART 8: CREATE SPECIFIC BUILD PIECES
+
+### BP_Wall (Child of BP_BuildPiece_Base)
+- Set Static Mesh: Wall mesh (512x512x10)
+- PieceType: "Wall"
+- MaterialType: "Wood"
+
+### BP_Floor (Child of BP_BuildPiece_Base)
+- Set Static Mesh: Floor mesh (512x512x10)
+- PieceType: "Floor"
+
+### BP_Ramp (Child of BP_BuildPiece_Base)
+- Set Static Mesh: Ramp mesh
+- PieceType: "Ramp"
+
+### BP_Roof (Child of BP_BuildPiece_Base)
+- Set Static Mesh: Pyramid mesh
+- PieceType: "Roof"
+
+---
+
+## PART 9: UI (UMG)
+
+### Create WBP_PlayerHUD
+
+#### Add to Viewport (Event BeginPlay in Player Character)
+```
+Create Widget (WBP_PlayerHUD)
+→ Add to Viewport
+```
+
+#### HUD Elements:
+
+**Health Bar:**
+```
+Progress Bar:
+  Percent = Bind → Get Player Character → Health / MaxHealth
+  Fill Color = Red
+```
+
+**Shield Bar:**
+```
+Progress Bar:
+  Percent = Bind → Get Player Character → Shield / MaxShield
+  Fill Color = Blue
+```
+
+**Ammo Display:**
+```
+Text Block:
+  Text = Bind → Get Current Weapon → CurrentAmmo / MagazineSize
+```
+
+**Resource Counters:**
+```
+Text Blocks (3):
+  Wood: Get Player → Wood
+  Brick: Get Player → Brick
+  Metal: Get Player → Metal
+```
+
+**Build Mode Indicator:**
+```
+Text Block:
+  Visibility = Bind → Branch (bInBuildMode) → Visible : Hidden
+  Text = "BUILD MODE"
+```
+
+---
+
+## TESTING CHECKLIST
+
+1. **Movement:**
+   - [ ] Sprint works (Shift)
+   - [ ] Crouch works (Ctrl)
+   - [ ] Jump works (Space)
+
+2. **Combat:**
+   - [ ] Weapon fires (Left Mouse)
+   - [ ] Damage is dealt
+   - [ ] Reload works (R)
+
+3. **Resources:**
+   - [ ] Can harvest trees/rocks
+   - [ ] Resources are added
+   - [ ] UI updates
+
+4. **Building:**
+   - [ ] G enters build mode
+   - [ ] Preview shows and snaps to grid
+   - [ ] Color changes (green/red)
+   - [ ] Can place builds
+   - [ ] Resources are consumed
+   - [ ] Builds have health
+
+---
+
+## OPTIONAL ENHANCEMENTS
+
+### Add Aim Down Sights
+```
+On Right Mouse Button Pressed:
+  → Set SpringArm Target Length = 150
+
+On Right Mouse Button Released:
+  → Set SpringArm Target Length = 300
+```
+
+### Add Fall Damage
+```
+Event Landed:
+  Velocity Z < -1000?
+    → Take Damage (calculate based on velocity)
+```
+
+### Add Build Health Bar
+In BP_BuildPiece, add Widget Component showing health percentage
+
+---
+
+This guide covers all the core systems in pure Blueprints. Each system can be enhanced further as you learn!
